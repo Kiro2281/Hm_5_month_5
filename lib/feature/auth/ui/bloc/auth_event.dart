@@ -13,3 +13,7 @@ class LoginEvent extends AuthEvent {
   final String login;
   final String password;
 }
+
+class LogoutEvent extends AuthEvent {
+  const LogoutEvent();
+}

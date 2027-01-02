@@ -30,6 +30,8 @@ import 'package:news_app/feature/auth/data/repo_impl/auth_repo_impl.dart'
 import 'package:news_app/feature/auth/domain/repo/auth_repo.dart' as _i120;
 import 'package:news_app/feature/auth/domain/usecase/login_use_case.dart'
     as _i192;
+import 'package:news_app/feature/auth/domain/usecase/logout_use_case.dart'
+    as _i278;
 import 'package:news_app/feature/auth/ui/bloc/auth_bloc.dart' as _i683;
 import 'package:news_app/feature/news/data/data_source/remote/api/news_remote_data_source.dart'
     as _i733;
@@ -96,13 +98,22 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i764.NewsPagingAdapter(newsRepository: gh<_i971.NewsRepo>()),
     );
     gh.lazySingleton<_i120.AuthRepo>(
-      () => _i51.AuthRepoImpl(dataSource: gh<_i673.AuthRemoteDataSource>()),
+      () => _i51.AuthRepoImpl(
+        dataSource: gh<_i673.AuthRemoteDataSource>(),
+        session: gh<_i377.SessionService>(),
+      ),
     );
     gh.lazySingleton<_i192.LoginUseCase>(
       () => _i192.LoginUseCase(repo: gh<_i120.AuthRepo>()),
     );
+    gh.lazySingleton<_i278.LogoutUseCase>(
+      () => _i278.LogoutUseCase(repo: gh<_i120.AuthRepo>()),
+    );
     gh.factory<_i683.AuthBloc>(
-      () => _i683.AuthBloc(loginUseCase: gh<_i192.LoginUseCase>()),
+      () => _i683.AuthBloc(
+        loginUseCase: gh<_i192.LoginUseCase>(),
+        logoutUseCase: gh<_i278.LogoutUseCase>(),
+      ),
     );
     return this;
   }

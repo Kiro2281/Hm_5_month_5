@@ -1,0 +1,46 @@
+name: news_app
+description: "News App. Месяц 5, домашнее задание 5."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  dio: ^5.11.1
+  flutter_bloc: ^9.1.0
+  equatable: ^3.0.0
+  talker_flutter: ^5.1.17
+  talker_dio_logger: ^5.1.17
+  get_it: ^9.3.0
+  injectable: ^3.0.0
+  shared_preferences: ^2.5.6
+  flutter_secure_storage: ^11.2.0
+  auto_route: ^11.2.0
+  flutter_svg: ^2.2.4
+  material_ui: ^1.14.0
+  paging_view: 2.8.1
+  cached_network_image: ^3.4.1
+  url_launcher: ^6.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  build_runner: ^2.16.2
+  auto_route_generator: ^10.7.0
+  injectable_generator: ^3.1.4
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icons/
+    - assets/fonts/OFL-Montserrat.txt
+  fonts:
+    - family: Montserrat
+      fonts:
+        - asset: assets/fonts/Montserrat.ttf

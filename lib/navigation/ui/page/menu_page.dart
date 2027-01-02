@@ -1,82 +1,56 @@
 import 'dart:math' as math;
 
 import 'package:auto_route/auto_route.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:news_app/core/di/service_locator.dart';
 import 'package:news_app/core/router/app_router.gr.dart';
 import 'package:news_app/core/services/session_service.dart';
+import 'package:news_app/feature/auth/ui/bloc/auth_bloc.dart';
+import 'package:news_app/feature/auth/ui/bloc/auth_event.dart';
+import 'package:news_app/feature/auth/ui/bloc/auth_state.dart';
+import 'package:news_app/feature/auth/ui/widgets/logout_dialog.dart';
 
 const _ink = Color(0xFF232323);
 
 @RoutePage()
-class MenuPage extends StatefulWidget {
+class MenuPage extends StatelessWidget {
   const MenuPage({super.key});
+
   static const routePath = 'menu';
 
   @override
-  State<MenuPage> createState() => _MenuPageState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => getIt<AuthBloc>(),
+      child: const _MenuView(),
+    );
+  }
 }
 
-class _MenuPageState extends State<MenuPage> {
+class _MenuView extends StatefulWidget {
+  const _MenuView();
+
+  @override
+  State<_MenuView> createState() => _MenuViewState();
+}
+
+class _MenuViewState extends State<_MenuView> {
   final _session = getIt<SessionService>();
-  bool _busy = false;
 
   Future<void> _logout() async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
-          title: const Text(
-            'Вы уверены?',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              fontSize: 21,
-              fontWeight: FontWeight.w700,
-              color: _ink,
-            ),
-          ),
-          actionsAlignment: MainAxisAlignment.center,
-          actionsPadding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-          actions: [
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: _ink,
-                minimumSize: const Size(104, 48),
-                side: const BorderSide(color: Color(0xFFD5D5D5)),
-              ),
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Нет'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: _ink,
-                minimumSize: const Size(104, 48),
-              ),
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Да'),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true || !mounted) return;
-      await _session.signOut();
-      if (!mounted) return;
-      await context.router.root.replaceAll([const LoginRoute()]);
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Не удалось выйти. Попробуйте ещё раз.')),
-      );
-    } finally {
-      if (mounted) setState(() => _busy = false);
+    final confirmed = await showLogoutDialog(context);
+    if (!confirmed || !mounted) return;
+    context.read<AuthBloc>().add(const LogoutEvent());
+  }
+
+  void _onAuthState(BuildContext context, AuthState state) {
+    if (state is LogoutSuccess) {
+      // Хранилище очищено: сбрасываем весь стек и открываем авторизацию.
+      context.router.root.replaceAll([const LoginRoute()]);
+    } else if (state is AuthFailure) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(state.message)));
     }
   }
 
@@ -92,7 +66,7 @@ class _MenuPageState extends State<MenuPage> {
       }
       return;
     }
-    if (!mounted || _busy) return;
+    if (!mounted) return;
     if (!authorized) {
       await context.router.root.replaceAll([const LoginRoute()]);
       return;
@@ -112,6 +86,14 @@ class _MenuPageState extends State<MenuPage> {
 
   @override
   Widget build(BuildContext context) {
+    return BlocConsumer<AuthBloc, AuthState>(
+      listener: _onAuthState,
+      builder: (context, state) =>
+          _buildMenu(context, state is AuthLoading || state is LogoutSuccess),
+    );
+  }
+
+  Widget _buildMenu(BuildContext context, bool busy) {
     final insets = MediaQuery.viewPaddingOf(context);
     return Material(
       color: Colors.white,
@@ -138,10 +120,10 @@ class _MenuPageState extends State<MenuPage> {
               ),
             ),
             const SizedBox(height: 31),
-            _MenuRow('ACCOUNT', onTap: _busy ? null : _account),
+            _MenuRow('ACCOUNT', onTap: busy ? null : _account),
             const _MenuRow('SETTINGS'),
             const _MenuRow('GENRES PREFERENCES'),
-            _MenuRow('LOGOUT', chevron: false, onTap: _busy ? null : _logout),
+            _MenuRow('LOGOUT', chevron: false, onTap: busy ? null : _logout),
           ],
         ),
       ),
